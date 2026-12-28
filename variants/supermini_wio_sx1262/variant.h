@@ -3,7 +3,7 @@
 #include "WVariant.h"
 
 #define VARIANT_MCK       (64000000ul)
-#define USE_LFXO
+// #define USE_LFXO
 
 #define PINS_COUNT              (33)
 #define NUM_DIGITAL_PINS        (33)
