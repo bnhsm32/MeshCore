@@ -375,7 +375,8 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
                       instance->bleuart.available(),
                       (int)instance->isConnected());
   
-    if (instance->_conn_handle != conn_handle || !instance->isConnected()) {
+    if (instance->_conn_handle != BLE_CONN_HANDLE_INVALID &&
+        instance->_conn_handle != conn_handle) {
     while (instance->bleuart.available() > 0) {
       instance->bleuart.read();
     }
