@@ -375,11 +375,10 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
                       instance->bleuart.available(),
                       (int)instance->isConnected());
   
-    if (instance->_conn_handle != BLE_CONN_HANDLE_INVALID &&
-        instance->_conn_handle != conn_handle) {
-    while (instance->bleuart.available() > 0) {
-      instance->bleuart.read();
-    }
+  if (instance->_conn_handle == BLE_CONN_HANDLE_INVALID ||
+      instance->_conn_handle != conn_handle) {
+    BLE_DEBUG_PRINTLN("onBleUartRX: ignoring handle=0x%04X active=0x%04X",
+                      conn_handle, instance->_conn_handle);
     return;
   }
   
@@ -404,10 +403,15 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
       continue;
     }
     
-    int read_len = avail;
-    instance->recv_queue[instance->recv_queue_len].len = read_len;
-    instance->bleuart.readBytes(instance->recv_queue[instance->recv_queue_len].buf, read_len);
+    Frame& frame = instance->recv_queue[instance->recv_queue_len];
+    size_t read_len = instance->bleuart.readBytes(frame.buf, avail);
+    if (read_len == 0) {
+      break;
+    }
+    frame.len = read_len;
     instance->recv_queue_len++;
+    BLE_DEBUG_PRINTLN("onBleUartRX: queued len=%u queue=%u",
+                      (unsigned)read_len, (unsigned)instance->recv_queue_len);
   }
 }
 
