@@ -157,9 +157,18 @@ void setup() {
   }
 #endif
 
-  if (!radio_init()) { halt(); }
-
+  const bool radio_ready = radio_init();
+#ifdef RADIO_INIT_CONTINUE_ON_FAILURE
+  if (!radio_ready) {
+    Serial.println("SX1262 unavailable; continuing with USB and BLE");
+    randomSeed(micros());
+  } else {
+    fast_rng.begin(radio_driver.getRngSeed());
+  }
+#else
+  if (!radio_ready) { halt(); }
   fast_rng.begin(radio_driver.getRngSeed());
+#endif
 
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   InternalFS.begin();

@@ -1,0 +1,34 @@
+name: Build SuperMini Wio-SX1262 Companion BLE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - supermini-wio-sx1262
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Build Environment
+        uses: ./.github/actions/setup-build-environment
+
+      - name: Build SuperMini Wio-SX1262 companion BLE
+        run: pio run -e SuperMini_Wio_SX1262_companion_radio_ble
+
+      - name: Convert firmware to UF2
+        run: |
+          python3 bin/uf2conv/uf2conv.py \
+            .pio/build/SuperMini_Wio_SX1262_companion_radio_ble/firmware.hex \
+            -c \
+            -o .pio/build/SuperMini_Wio_SX1262_companion_radio_ble/firmware.uf2 \
+            -f 0xADA52840
+
+      - name: Upload UF2 artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: SuperMini_Wio_SX1262_companion_radio_ble
+          path: .pio/build/SuperMini_Wio_SX1262_companion_radio_ble/firmware.uf2
