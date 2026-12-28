@@ -53,6 +53,7 @@ void SerialBLEInterface::onSecured(uint16_t connection_handle) {
       // Connection interval units: 1.25ms, supervision timeout units: 10ms
       // Apple: "The product will not read or use the parameters in the Peripheral Preferred Connection Parameters characteristic."
       // So we explicitly set it here to make Android & Apple match
+      /*
       ble_gap_conn_params_t conn_params;
       conn_params.min_conn_interval = BLE_MIN_CONN_INTERVAL;
       conn_params.max_conn_interval = BLE_MAX_CONN_INTERVAL;
@@ -69,6 +70,7 @@ void SerialBLEInterface::onSecured(uint16_t connection_handle) {
       } else {
         BLE_DEBUG_PRINTLN("Failed to request connection parameter update: %lu", err_code);
       }
+      */
     } else {
       BLE_DEBUG_PRINTLN("onSecured: ignoring stale/duplicate callback");
     }
