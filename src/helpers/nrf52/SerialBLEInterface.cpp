@@ -337,12 +337,14 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
   }
   
   if (recv_queue_len > 0) {
+    uint8_t queued = recv_queue_len;
     size_t len = recv_queue[0].len;
     memcpy(dest, recv_queue[0].buf, len);
     
-    BLE_DEBUG_PRINTLN("readBytes: sz=%u, hdr=%u", (unsigned)len, (unsigned)dest[0]);
-    
     shiftRecvQueueLeft();
+    BLE_DEBUG_PRINTLN("RX dequeue: len=%u hdr=%u queued=%u->%u",
+                       (unsigned)len, (unsigned)dest[0],
+                       (unsigned)queued, (unsigned)recv_queue_len);
     return len;
   }
   

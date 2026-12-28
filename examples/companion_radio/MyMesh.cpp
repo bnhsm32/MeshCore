@@ -2565,11 +2565,20 @@ void MyMesh::checkCLIRescueCmd() {
 }
 
 void MyMesh::checkSerialInterface() {
-  size_t len = _serial->checkRecvFrame(cmd_frame);
-  if (len > 0) {
+  bool received_frame = false;
+  size_t len;
+  while ((len = _serial->checkRecvFrame(cmd_frame)) > 0) {
+    received_frame = true;
+#if defined(BLE_DEBUG_LOGGING)
+    Serial.printf("BLE: MyMesh handleCmdFrame len=%u hdr=%u\n",
+                  (unsigned)len, (unsigned)cmd_frame[0]);
+#endif
     handleCmdFrame(len);
-  } else if (_iter_started              // check if our ContactsIterator is 'running'
-             && !_serial->isWriteBusy() // don't spam the Serial Interface too quickly!
+  }
+
+  if (!received_frame
+      && _iter_started              // check if our ContactsIterator is 'running'
+      && !_serial->isWriteBusy()    // don't spam the Serial Interface too quickly!
   ) {
     ContactInfo contact;
     if (_iter.hasNext(this, contact)) {
