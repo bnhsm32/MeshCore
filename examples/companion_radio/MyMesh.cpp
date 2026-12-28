@@ -2565,10 +2565,23 @@ void MyMesh::checkCLIRescueCmd() {
 }
 
 void MyMesh::checkSerialInterface() {
+#if defined(BLE_DEBUG_LOGGING)
+  static unsigned long last_poll_log = 0;
+  const unsigned long now = millis();
+  const bool log_poll = now - last_poll_log >= 1000;
+  if (log_poll) {
+    Serial.printf("BLE: checkSerialInterface enter connected=%d\n",
+                  (int)_serial->isConnected());
+    last_poll_log = now;
+  }
+#endif
+
   bool received_frame = false;
+  size_t frames_handled = 0;
   size_t len;
   while ((len = _serial->checkRecvFrame(cmd_frame)) > 0) {
     received_frame = true;
+    frames_handled++;
 #if defined(BLE_DEBUG_LOGGING)
     Serial.printf("BLE: MyMesh handleCmdFrame len=%u hdr=%u\n",
                   (unsigned)len, (unsigned)cmd_frame[0]);
@@ -2598,10 +2611,27 @@ void MyMesh::checkSerialInterface() {
   //} else if (!_serial->isWriteBusy()) {
   //  checkConnections();    // TODO - deprecate the 'Connections' stuff
   }
+#if defined(BLE_DEBUG_LOGGING)
+  if (log_poll || frames_handled > 0) {
+    Serial.printf("BLE: checkSerialInterface exit frames=%u\n",
+                  (unsigned)frames_handled);
+  }
+#endif
 }
 
 void MyMesh::loop() {
   BaseChatMesh::loop();
+
+#if defined(BLE_DEBUG_LOGGING)
+  static bool last_cli_rescue = false;
+  static bool cli_rescue_state_logged = false;
+  if (!cli_rescue_state_logged || last_cli_rescue != _cli_rescue) {
+    Serial.printf("BLE: MyMesh loop cli_rescue=%d%s\n", (int)_cli_rescue,
+                  _cli_rescue ? " (serial poll skipped)" : "");
+    last_cli_rescue = _cli_rescue;
+    cli_rescue_state_logged = true;
+  }
+#endif
 
   if (_cli_rescue) {
     checkCLIRescueCmd();

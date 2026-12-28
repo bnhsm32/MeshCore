@@ -208,6 +208,8 @@ void SerialBLEInterface::begin(const char* prefix, char* name, uint32_t pin_code
 }
 
 void SerialBLEInterface::clearBuffers() {
+  BLE_DEBUG_PRINTLN("clearBuffers: send_queue_len=%u recv_queue_len=%u",
+                    (unsigned)send_queue_len, (unsigned)recv_queue_len);
   send_queue_len = 0;
   recv_queue_len = 0;
   _last_retry_attempt = 0;
@@ -302,6 +304,17 @@ size_t SerialBLEInterface::writeFrame(const uint8_t src[], size_t len) {
 }
 
 size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
+#if defined(BLE_DEBUG_LOGGING)
+  static unsigned long last_empty_log = 0;
+  const unsigned long debug_now = millis();
+  const bool log_empty = recv_queue_len == 0 && debug_now - last_empty_log >= 1000;
+  if (recv_queue_len > 0 || log_empty) {
+    BLE_DEBUG_PRINTLN("checkRecvFrame: enter recv_queue_len=%u connected=%d",
+                      (unsigned)recv_queue_len, (int)isConnected());
+    if (log_empty) last_empty_log = debug_now;
+  }
+#endif
+
   if (send_queue_len > 0) {
     if (!isConnected()) {
       BLE_DEBUG_PRINTLN("writeBytes: connection invalid, clearing send queue");
@@ -345,6 +358,10 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
     BLE_DEBUG_PRINTLN("RX dequeue: len=%u hdr=%u queued=%u->%u",
                        (unsigned)len, (unsigned)dest[0],
                        (unsigned)queued, (unsigned)recv_queue_len);
+#if defined(BLE_DEBUG_LOGGING)
+    BLE_DEBUG_PRINTLN("checkRecvFrame: exit len=%u recv_queue_len=%u",
+                      (unsigned)len, (unsigned)recv_queue_len);
+#endif
     return len;
   }
   
@@ -362,6 +379,14 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
     }
   }
   
+#if defined(BLE_DEBUG_LOGGING)
+  if (log_empty && recv_queue_len == 0) {
+    BLE_DEBUG_PRINTLN("checkRecvFrame: exit len=0 reason=recv_queue_empty");
+  } else if (recv_queue_len > 0) {
+    BLE_DEBUG_PRINTLN("checkRecvFrame: exit len=0 recv_queue_len=%u",
+                      (unsigned)recv_queue_len);
+  }
+#endif
   return 0;
 }
 
