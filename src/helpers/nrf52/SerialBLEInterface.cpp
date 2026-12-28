@@ -364,11 +364,16 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
 }
 
 void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
+   BLE_DEBUG_PRINTLN("onBleUartRX: conn=0x%04X", conn_handle);
   if (!instance) {
+    BLE_DEBUG_PRINTLN("onBleUartRX: no instance");
     return;
   }
+  BLE_DEBUG_PRINTLN("onBleUartRX: avail=%d isConn=%d",
+                      instance->bleuart.available(),
+                      (int)instance->isConnected());
   
-  if (instance->_conn_handle != conn_handle || !instance->isConnected()) {
+    if (instance->_conn_handle != conn_handle || !instance->isConnected()) {
     while (instance->bleuart.available() > 0) {
       instance->bleuart.read();
     }
