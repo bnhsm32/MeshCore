@@ -323,8 +323,13 @@ void setup() {
   interface_manager.addInterface(InterfaceType::HardwareSerial, &hardware_serial_interface);
 #endif
 
+  Serial.println("SETUP-PROBE: before the_mesh.startInterface");
   the_mesh.startInterface(interface_manager);
+  Serial.println("SETUP-PROBE: after the_mesh.startInterface");
+
+  Serial.println("SETUP-PROBE: before sensors.begin (includes I2C scan)");
   sensors.begin();
+  Serial.println("SETUP-PROBE: after sensors.begin (includes I2C scan)");
 
 #if ENV_INCLUDE_GPS == 1
   the_mesh.applyGpsPrefs();
@@ -362,6 +367,12 @@ static void loopDuringDisplayRefresh() {
 #endif
 
 void loop() {
+  static unsigned long loop_probe_count = 0;
+  ++loop_probe_count;
+  if (loop_probe_count == 1 || loop_probe_count % 1000 == 0) {
+    Serial.printf("LOOP-PROBE: Arduino loop n=%lu before loopCore\n",
+                  loop_probe_count);
+  }
   loopCore();
 #ifdef DISPLAY_CLASS
   ui_task.loop();
