@@ -327,9 +327,13 @@ void setup() {
   the_mesh.startInterface(interface_manager);
   Serial.println("SETUP-PROBE: after the_mesh.startInterface");
 
-  Serial.println("SETUP-PROBE: before sensors.begin (includes I2C scan)");
+  Serial.println("SETUP-PROBE: before sensor initialization");
+#ifdef DISABLE_ENV_SENSOR_SCAN
+  Serial.println("SETUP-PROBE: skipping I2C sensor scan for this target");
+#else
   sensors.begin();
-  Serial.println("SETUP-PROBE: after sensors.begin (includes I2C scan)");
+#endif
+  Serial.println("SETUP-PROBE: after sensor initialization");
 
 #if ENV_INCLUDE_GPS == 1
   the_mesh.applyGpsPrefs();
