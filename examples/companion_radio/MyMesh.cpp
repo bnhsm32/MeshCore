@@ -2620,6 +2620,14 @@ void MyMesh::checkSerialInterface() {
 }
 
 void MyMesh::loop() {
+  static unsigned long loop_probe_count = 0;
+  ++loop_probe_count;
+  if (loop_probe_count == 1 || loop_probe_count % 1000 == 0) {
+    Serial.printf("LOOP-PROBE: MyMesh::loop n=%lu serial=%p pending_rx=%u\n",
+                  loop_probe_count, static_cast<void*>(_serial),
+                  (unsigned)_serial->getPendingRxFrameCount());
+  }
+
 #if defined(BLE_DEBUG_LOGGING)
   static unsigned long loop_count = 0;
   const bool log_loop = (++loop_count == 1 || loop_count % 1000 == 0);
