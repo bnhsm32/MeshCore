@@ -2566,13 +2566,12 @@ void MyMesh::checkCLIRescueCmd() {
 
 void MyMesh::checkSerialInterface() {
 #if defined(BLE_DEBUG_LOGGING)
-  static unsigned long last_poll_log = 0;
-  const unsigned long now = millis();
-  const bool log_poll = now - last_poll_log >= 1000;
+  static unsigned long poll_count = 0;
+  const bool log_poll = (++poll_count == 1 || poll_count % 1000 == 0);
   if (log_poll) {
-    Serial.printf("BLE: checkSerialInterface enter connected=%d\n",
+    Serial.printf("BLE: checkSerialInterface enter pending_rx=%u connected=%d\n",
+                  (unsigned)_serial->getPendingRxFrameCount(),
                   (int)_serial->isConnected());
-    last_poll_log = now;
   }
 #endif
 
@@ -2613,14 +2612,29 @@ void MyMesh::checkSerialInterface() {
   }
 #if defined(BLE_DEBUG_LOGGING)
   if (log_poll || frames_handled > 0) {
-    Serial.printf("BLE: checkSerialInterface exit frames=%u\n",
-                  (unsigned)frames_handled);
+    Serial.printf("BLE: checkSerialInterface exit frames=%u pending_rx=%u\n",
+                  (unsigned)frames_handled,
+                  (unsigned)_serial->getPendingRxFrameCount());
   }
 #endif
 }
 
 void MyMesh::loop() {
+#if defined(BLE_DEBUG_LOGGING)
+  static unsigned long loop_count = 0;
+  const bool log_loop = (++loop_count == 1 || loop_count % 1000 == 0);
+  if (log_loop) {
+    Serial.printf("BLE: MyMesh loop enter pending_rx=%u\n",
+                  (unsigned)_serial->getPendingRxFrameCount());
+  }
+#endif
   BaseChatMesh::loop();
+#if defined(BLE_DEBUG_LOGGING)
+  if (log_loop) {
+    Serial.printf("BLE: MyMesh loop after BaseChatMesh pending_rx=%u\n",
+                  (unsigned)_serial->getPendingRxFrameCount());
+  }
+#endif
 
 #if defined(BLE_DEBUG_LOGGING)
   static bool last_cli_rescue = false;

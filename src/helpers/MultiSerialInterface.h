@@ -197,4 +197,14 @@ public:
     return 0;
   }
 
+  size_t getPendingRxFrameCount() const override {
+    size_t pending = 0;
+    for (const auto& iface : _interfaces) {
+      if (iface.instance) {
+        pending += iface.instance->getPendingRxFrameCount();
+      }
+    }
+    return pending;
+  }
+
 };
