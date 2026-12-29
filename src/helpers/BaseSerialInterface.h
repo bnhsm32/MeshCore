@@ -20,4 +20,5 @@ public:
   virtual size_t writeFrame(const uint8_t src[], size_t len) = 0;
   virtual size_t checkRecvFrame(uint8_t dest[]) = 0;
   virtual size_t getPendingRxFrameCount() const { return 0; }
+  virtual void setPollDiagnostics(uint32_t, bool, uint32_t, bool) {}
 };

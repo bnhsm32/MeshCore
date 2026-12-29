@@ -208,8 +208,11 @@ void SerialBLEInterface::begin(const char* prefix, char* name, uint32_t pin_code
 }
 
 void SerialBLEInterface::clearBuffers() {
-  BLE_DEBUG_PRINTLN("clearBuffers: send_queue_len=%u recv_queue_len=%u",
-                    (unsigned)send_queue_len, (unsigned)recv_queue_len);
+  BLE_DEBUG_PRINTLN("clearBuffers: send_queue_len=%u recv_queue_len=%u mesh_loop=%lu cli_rescue=%u multi_enabled=%u ble_enabled=%u check_serial=%lu",
+                    (unsigned)send_queue_len, (unsigned)recv_queue_len,
+                    (unsigned long)_diag_loop_count, (unsigned)_diag_cli_rescue,
+                    (unsigned)_diag_manager_enabled, (unsigned)_isEnabled,
+                    (unsigned long)_diag_check_serial_count);
   send_queue_len = 0;
   recv_queue_len = 0;
   _last_retry_attempt = 0;
@@ -391,7 +394,12 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
 }
 
 void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
-   BLE_DEBUG_PRINTLN("onBleUartRX: conn=0x%04X", conn_handle);
+   BLE_DEBUG_PRINTLN("onBleUartRX: conn=0x%04X mesh_loop=%lu cli_rescue=%u multi_enabled=%u ble_enabled=%u check_serial=%lu",
+                     conn_handle, (unsigned long)(instance ? instance->_diag_loop_count : 0),
+                     (unsigned)(instance ? instance->_diag_cli_rescue : false),
+                     (unsigned)(instance ? instance->_diag_manager_enabled : false),
+                     (unsigned)(instance ? instance->_isEnabled : false),
+                     (unsigned long)(instance ? instance->_diag_check_serial_count : 0));
   if (!instance) {
     BLE_DEBUG_PRINTLN("onBleUartRX: no instance");
     return;

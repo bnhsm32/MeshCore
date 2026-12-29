@@ -25,6 +25,9 @@ private:
   };
 
   bool _enabled = false;
+  uint32_t _diag_loop_count = 0;
+  uint32_t _diag_check_serial_count = 0;
+  bool _diag_cli_rescue = false;
   RegisteredInterface _interfaces[MAX_INTERFACES] = {};
 
 public:
@@ -95,6 +98,8 @@ public:
     _enabled = true;
     for(auto iface : _interfaces){
       if(iface.instance){
+        iface.instance->setPollDiagnostics(_diag_loop_count, _diag_cli_rescue,
+                                           _diag_check_serial_count, _enabled);
         iface.instance->enable();
       }
     }
@@ -105,6 +110,8 @@ public:
     _enabled = false;
     for(auto iface : _interfaces){
       if(iface.instance){
+        iface.instance->setPollDiagnostics(_diag_loop_count, _diag_cli_rescue,
+                                           _diag_check_serial_count, _enabled);
         iface.instance->disable();
       }
     }
@@ -205,6 +212,20 @@ public:
       }
     }
     return pending;
+  }
+
+  void setPollDiagnostics(uint32_t loop_count, bool cli_rescue,
+                          uint32_t check_serial_count,
+                          bool) override {
+    _diag_loop_count = loop_count;
+    _diag_cli_rescue = cli_rescue;
+    _diag_check_serial_count = check_serial_count;
+    for (auto iface : _interfaces) {
+      if (iface.instance) {
+        iface.instance->setPollDiagnostics(_diag_loop_count, _diag_cli_rescue,
+                                           _diag_check_serial_count, _enabled);
+      }
+    }
   }
 
 };

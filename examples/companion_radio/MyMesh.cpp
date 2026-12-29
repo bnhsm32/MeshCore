@@ -67,6 +67,9 @@
 #define CMD_SEND_RAW_PACKET           65
 #define CMD_RUN_CLI_COMMAND           66  // v14+
 
+static uint32_t diagnostic_mesh_loop_count = 0;
+static uint32_t diagnostic_check_serial_count = 0;
+
 // Stats sub-types for CMD_GET_STATS
 #define STATS_TYPE_CORE               0
 #define STATS_TYPE_RADIO              1
@@ -2565,6 +2568,10 @@ void MyMesh::checkCLIRescueCmd() {
 }
 
 void MyMesh::checkSerialInterface() {
+  ++diagnostic_check_serial_count;
+  _serial->setPollDiagnostics(diagnostic_mesh_loop_count, _cli_rescue,
+                              diagnostic_check_serial_count,
+                              _serial->isEnabled());
 #if defined(BLE_DEBUG_LOGGING)
   static unsigned long poll_count = 0;
   const bool log_poll = (++poll_count == 1 || poll_count % 1000 == 0);
@@ -2620,11 +2627,16 @@ void MyMesh::checkSerialInterface() {
 }
 
 void MyMesh::loop() {
-  static unsigned long loop_probe_count = 0;
-  ++loop_probe_count;
-  if (loop_probe_count == 1 || loop_probe_count % 1000 == 0) {
+  ++diagnostic_mesh_loop_count;
+  if (_serial != nullptr) {
+    _serial->setPollDiagnostics(diagnostic_mesh_loop_count, _cli_rescue,
+                                diagnostic_check_serial_count,
+                                _serial->isEnabled());
+  }
+  if (diagnostic_mesh_loop_count == 1 || diagnostic_mesh_loop_count % 1000 == 0) {
     Serial.printf("LOOP-PROBE: MyMesh::loop n=%lu serial=%s\n",
-                  loop_probe_count, _serial != nullptr ? "set" : "null");
+                  (unsigned long)diagnostic_mesh_loop_count,
+                  _serial != nullptr ? "set" : "null");
   }
 
 #if defined(BLE_DEBUG_LOGGING)
