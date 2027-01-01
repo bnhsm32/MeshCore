@@ -4,8 +4,8 @@
 #include <Arduino.h>
 #include <helpers/NRF52Board.h>
 
-#ifndef SUPERMINI_VBAT_READ_ENABLED
-#define SUPERMINI_VBAT_READ_ENABLED 0
+#ifndef VBAT_DIVIDER_ENABLE
+#define VBAT_DIVIDER_ENABLE 0
 #endif
 
 #ifndef SUPERMINI_VBAT_ADC_PIN

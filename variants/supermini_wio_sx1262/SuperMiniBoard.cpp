@@ -13,7 +13,7 @@ void SuperMiniBoard::begin() {
 }
 
 uint16_t SuperMiniBoard::getBattMilliVolts() {
-#if SUPERMINI_VBAT_READ_ENABLED && SUPERMINI_VBAT_ADC_PIN >= 0
+#if VBAT_DIVIDER_ENABLE && SUPERMINI_VBAT_ADC_PIN >= 0
   pinMode(SUPERMINI_VBAT_ADC_PIN, INPUT);
   analogReadResolution(12);
   analogReference(AR_INTERNAL_3_0);

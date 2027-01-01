@@ -53,5 +53,5 @@ static const uint8_t D10 = 10;
 #define P_LORA_MOSI             PIN_SPI_MOSI
 
 #define WIRE_INTERFACES_COUNT   (1)
-#define PIN_WIRE_SDA            (14)
-#define PIN_WIRE_SCL            (15)
+#define PIN_WIRE_SDA            (D6)
+#define PIN_WIRE_SCL            (D7)

@@ -11,8 +11,8 @@ const uint32_t g_ADigitalPinMap[] = {
   29, // D3: P0.29
   4,  // D4: P0.04
   5,  // D5: P0.05
-  11, // D6: P0.11, UART TX
-  44, // D7: P1.12, UART RX
+  11, // D6: P0.11, I2C SDA for OLED; UART TX otherwise
+  44, // D7: P1.12, I2C SCL for OLED; UART RX otherwise
   45, // D8: P1.13, SPI SCK
   46, // D9: P1.14, SPI MISO
   47, // D10: P1.15, SPI MOSI
