@@ -18,6 +18,18 @@ ColorVal UIColor::popup_txt = SSD1306_WHITE;
 ColorVal UIColor::corp_blue = SSD1306_WHITE;
 
 bool SSD1306Display::begin() {
+#if defined(ENABLE_OLED_SSD1306) && !defined(PIN_OLED_CS)
+  uint8_t address;
+  if (i2c_probe(Wire, 0x3C)) {
+    address = 0x3C;
+  } else if (i2c_probe(Wire, 0x3D)) {
+    address = 0x3D;
+  } else {
+    return false;
+  }
+#else
+  const uint8_t address = DISPLAY_ADDRESS;
+#endif
   if (!_isOn) {
     if (_peripher_power) _peripher_power->claim();
     _isOn = true;
@@ -25,8 +37,10 @@ bool SSD1306Display::begin() {
   #ifdef DISPLAY_ROTATION
   display.setRotation(DISPLAY_ROTATION);
   #endif
-  bool success = display.begin(SSD1306_SWITCHCAPVCC, DISPLAY_ADDRESS, true, false);
+  bool success = display.begin(SSD1306_SWITCHCAPVCC, address, true, false);
   #if defined(PIN_OLED_CS) && defined(PIN_OLED_DC)
+  return success;
+  #elif defined(ENABLE_OLED_SSD1306)
   return success;
   #else
   return success && i2c_probe(Wire, DISPLAY_ADDRESS);
