@@ -10,7 +10,11 @@
 #include <helpers/sensors/EnvironmentSensorManager.h>
 
 #ifdef DISPLAY_CLASS
-  #include <helpers/ui/NullDisplayDriver.h>
+  #if defined(ENABLE_OLED_SSD1306)
+    #include <helpers/ui/SSD1306Display.h>
+  #else
+    #include <helpers/ui/NullDisplayDriver.h>
+  #endif
   #include <helpers/ui/MomentaryButton.h>
   #include <UITask.h>
 

@@ -3,7 +3,11 @@
 #include <helpers/ArduinoHelpers.h>
 
 #ifdef DISPLAY_CLASS
+#if defined(ENABLE_OLED_SSD1306)
+SSD1306Display display;
+#else
 DISPLAY_CLASS display;
+#endif
 MomentaryButton user_btn(PIN_USER_BTN, 1000, true, true);
 UITask ui_task(&board, &display);
 #endif
