@@ -67,9 +67,6 @@
 #define CMD_SEND_RAW_PACKET           65
 #define CMD_RUN_CLI_COMMAND           66  // v14+
 
-static uint32_t diagnostic_mesh_loop_count = 0;
-static uint32_t diagnostic_check_serial_count = 0;
-
 // Stats sub-types for CMD_GET_STATS
 #define STATS_TYPE_CORE               0
 #define STATS_TYPE_RADIO              1
@@ -1750,8 +1747,8 @@ void MyMesh::handleCmdFrame(size_t len) {
       int i = 0;
       out_frame[i++] = RESP_CODE_CHANNEL_INFO;
       out_frame[i++] = channel_idx;
-      strcpy((char *)&out_frame[i], channel.name);
-      i += 32;
+      memcpy(&out_frame[i], channel.name, sizeof(channel.name));
+      i += sizeof(channel.name);
       memcpy(&out_frame[i], channel.channel.secret, 16);
       i += 16; // NOTE: only 128-bit supported
       _serial->writeFrame(out_frame, i);
@@ -2568,30 +2565,10 @@ void MyMesh::checkCLIRescueCmd() {
 }
 
 void MyMesh::checkSerialInterface() {
-  ++diagnostic_check_serial_count;
-  _serial->setPollDiagnostics(diagnostic_mesh_loop_count, _cli_rescue,
-                              diagnostic_check_serial_count,
-                              _serial->isEnabled());
-#if defined(BLE_DEBUG_LOGGING)
-  static unsigned long poll_count = 0;
-  const bool log_poll = (++poll_count == 1 || poll_count % 1000 == 0);
-  if (log_poll) {
-    Serial.printf("BLE: checkSerialInterface enter pending_rx=%u connected=%d\n",
-                  (unsigned)_serial->getPendingRxFrameCount(),
-                  (int)_serial->isConnected());
-  }
-#endif
-
   bool received_frame = false;
-  size_t frames_handled = 0;
   size_t len;
   while ((len = _serial->checkRecvFrame(cmd_frame)) > 0) {
     received_frame = true;
-    frames_handled++;
-#if defined(BLE_DEBUG_LOGGING)
-    Serial.printf("BLE: MyMesh handleCmdFrame len=%u hdr=%u\n",
-                  (unsigned)len, (unsigned)cmd_frame[0]);
-#endif
     handleCmdFrame(len);
   }
 
@@ -2617,54 +2594,10 @@ void MyMesh::checkSerialInterface() {
   //} else if (!_serial->isWriteBusy()) {
   //  checkConnections();    // TODO - deprecate the 'Connections' stuff
   }
-#if defined(BLE_DEBUG_LOGGING)
-  if (log_poll || frames_handled > 0) {
-    Serial.printf("BLE: checkSerialInterface exit frames=%u pending_rx=%u\n",
-                  (unsigned)frames_handled,
-                  (unsigned)_serial->getPendingRxFrameCount());
-  }
-#endif
 }
 
 void MyMesh::loop() {
-  ++diagnostic_mesh_loop_count;
-  if (_serial != nullptr) {
-    _serial->setPollDiagnostics(diagnostic_mesh_loop_count, _cli_rescue,
-                                diagnostic_check_serial_count,
-                                _serial->isEnabled());
-  }
-  if (diagnostic_mesh_loop_count == 1 || diagnostic_mesh_loop_count % 1000 == 0) {
-    Serial.printf("LOOP-PROBE: MyMesh::loop n=%lu serial=%s\n",
-                  (unsigned long)diagnostic_mesh_loop_count,
-                  _serial != nullptr ? "set" : "null");
-  }
-
-#if defined(BLE_DEBUG_LOGGING)
-  static unsigned long loop_count = 0;
-  const bool log_loop = (++loop_count == 1 || loop_count % 1000 == 0);
-  if (log_loop) {
-    Serial.printf("BLE: MyMesh loop enter pending_rx=%u\n",
-                  (unsigned)_serial->getPendingRxFrameCount());
-  }
-#endif
   BaseChatMesh::loop();
-#if defined(BLE_DEBUG_LOGGING)
-  if (log_loop) {
-    Serial.printf("BLE: MyMesh loop after BaseChatMesh pending_rx=%u\n",
-                  (unsigned)_serial->getPendingRxFrameCount());
-  }
-#endif
-
-#if defined(BLE_DEBUG_LOGGING)
-  static bool last_cli_rescue = false;
-  static bool cli_rescue_state_logged = false;
-  if (!cli_rescue_state_logged || last_cli_rescue != _cli_rescue) {
-    Serial.printf("BLE: MyMesh loop cli_rescue=%d%s\n", (int)_cli_rescue,
-                  _cli_rescue ? " (serial poll skipped)" : "");
-    last_cli_rescue = _cli_rescue;
-    cli_rescue_state_logged = true;
-  }
-#endif
 
   if (_cli_rescue) {
     checkCLIRescueCmd();

@@ -208,11 +208,6 @@ void SerialBLEInterface::begin(const char* prefix, char* name, uint32_t pin_code
 }
 
 void SerialBLEInterface::clearBuffers() {
-  BLE_DEBUG_PRINTLN("clearBuffers: send_queue_len=%u recv_queue_len=%u mesh_loop=%lu cli_rescue=%u multi_enabled=%u ble_enabled=%u check_serial=%lu",
-                    (unsigned)send_queue_len, (unsigned)recv_queue_len,
-                    (unsigned long)_diag_loop_count, (unsigned)_diag_cli_rescue,
-                    (unsigned)_diag_manager_enabled, (unsigned)_isEnabled,
-                    (unsigned long)_diag_check_serial_count);
   send_queue_len = 0;
   recv_queue_len = 0;
   _last_retry_attempt = 0;
@@ -307,20 +302,8 @@ size_t SerialBLEInterface::writeFrame(const uint8_t src[], size_t len) {
 }
 
 size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
-#if defined(BLE_DEBUG_LOGGING)
-  static unsigned long last_empty_log = 0;
-  const unsigned long debug_now = millis();
-  const bool log_empty = recv_queue_len == 0 && debug_now - last_empty_log >= 1000;
-  if (recv_queue_len > 0 || log_empty) {
-    BLE_DEBUG_PRINTLN("checkRecvFrame: enter recv_queue_len=%u connected=%d",
-                      (unsigned)recv_queue_len, (int)isConnected());
-    if (log_empty) last_empty_log = debug_now;
-  }
-#endif
-
   if (send_queue_len > 0) {
     if (!isConnected()) {
-      BLE_DEBUG_PRINTLN("writeBytes: connection invalid, clearing send queue");
       send_queue_len = 0;
     } else {
       unsigned long now = millis();
@@ -331,20 +314,16 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
 
         size_t written = bleuart.write(frame_to_send.buf, frame_to_send.len);
         if (written == frame_to_send.len) {
-          BLE_DEBUG_PRINTLN("writeBytes: sz=%u, hdr=%u", (unsigned)frame_to_send.len, (unsigned)frame_to_send.buf[0]);
           _last_retry_attempt = 0;
           shiftSendQueueLeft();
         } else if (written > 0) {
-          BLE_DEBUG_PRINTLN("writeBytes: partial write, sent=%u of %u, dropping corrupted frame", (unsigned)written, (unsigned)frame_to_send.len);
           _last_retry_attempt = 0;
           shiftSendQueueLeft();
         } else {
           if (!isConnected()) {
-            BLE_DEBUG_PRINTLN("writeBytes failed: connection lost, dropping frame");
             _last_retry_attempt = 0;
             shiftSendQueueLeft();
           } else {
-            BLE_DEBUG_PRINTLN("writeBytes failed (buffer full), keeping frame for retry");
             _last_retry_attempt = now;
           }
         }
@@ -353,18 +332,10 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
   }
   
   if (recv_queue_len > 0) {
-    uint8_t queued = recv_queue_len;
     size_t len = recv_queue[0].len;
     memcpy(dest, recv_queue[0].buf, len);
     
     shiftRecvQueueLeft();
-    BLE_DEBUG_PRINTLN("RX dequeue: len=%u hdr=%u queued=%u->%u",
-                       (unsigned)len, (unsigned)dest[0],
-                       (unsigned)queued, (unsigned)recv_queue_len);
-#if defined(BLE_DEBUG_LOGGING)
-    BLE_DEBUG_PRINTLN("checkRecvFrame: exit len=%u recv_queue_len=%u",
-                      (unsigned)len, (unsigned)recv_queue_len);
-#endif
     return len;
   }
   
@@ -381,37 +352,16 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
       }
     }
   }
-  
-#if defined(BLE_DEBUG_LOGGING)
-  if (log_empty && recv_queue_len == 0) {
-    BLE_DEBUG_PRINTLN("checkRecvFrame: exit len=0 reason=recv_queue_empty");
-  } else if (recv_queue_len > 0) {
-    BLE_DEBUG_PRINTLN("checkRecvFrame: exit len=0 recv_queue_len=%u",
-                      (unsigned)recv_queue_len);
-  }
-#endif
   return 0;
 }
 
 void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
-   BLE_DEBUG_PRINTLN("onBleUartRX: conn=0x%04X mesh_loop=%lu cli_rescue=%u multi_enabled=%u ble_enabled=%u check_serial=%lu",
-                     conn_handle, (unsigned long)(instance ? instance->_diag_loop_count : 0),
-                     (unsigned)(instance ? instance->_diag_cli_rescue : false),
-                     (unsigned)(instance ? instance->_diag_manager_enabled : false),
-                     (unsigned)(instance ? instance->_isEnabled : false),
-                     (unsigned long)(instance ? instance->_diag_check_serial_count : 0));
   if (!instance) {
-    BLE_DEBUG_PRINTLN("onBleUartRX: no instance");
     return;
   }
-  BLE_DEBUG_PRINTLN("onBleUartRX: avail=%d isConn=%d",
-                      instance->bleuart.available(),
-                      (int)instance->isConnected());
   
   if (instance->_conn_handle == BLE_CONN_HANDLE_INVALID ||
       instance->_conn_handle != conn_handle) {
-    BLE_DEBUG_PRINTLN("onBleUartRX: ignoring handle=0x%04X active=0x%04X",
-                      conn_handle, instance->_conn_handle);
     return;
   }
   
@@ -420,14 +370,12 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
       while (instance->bleuart.available() > 0) {
         instance->bleuart.read();
       }
-      BLE_DEBUG_PRINTLN("onBleUartRX: recv queue full, dropping data");
       break;
     }
     
     int avail = instance->bleuart.available();
     
     if (avail > MAX_FRAME_SIZE) {
-      BLE_DEBUG_PRINTLN("onBleUartRX: WARN: BLE RX overflow, avail=%d, draining all", avail);
       uint8_t drain_buf[BLE_RX_DRAIN_BUF_SIZE];
       while (instance->bleuart.available() > 0) {
         int chunk = instance->bleuart.available() > BLE_RX_DRAIN_BUF_SIZE ? BLE_RX_DRAIN_BUF_SIZE : instance->bleuart.available();
@@ -443,8 +391,6 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
     }
     frame.len = read_len;
     instance->recv_queue_len++;
-    BLE_DEBUG_PRINTLN("onBleUartRX: queued len=%u queue=%u",
-                      (unsigned)read_len, (unsigned)instance->recv_queue_len);
   }
 }
 

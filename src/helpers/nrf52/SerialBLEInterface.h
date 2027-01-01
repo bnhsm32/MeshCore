@@ -15,10 +15,6 @@ class SerialBLEInterface : public BaseSerialInterface {
   uint16_t _conn_handle;
   unsigned long _last_health_check;
   unsigned long _last_retry_attempt;
-  uint32_t _diag_loop_count;
-  uint32_t _diag_check_serial_count;
-  bool _diag_cli_rescue;
-  bool _diag_manager_enabled;
 
   struct Frame {
     uint8_t len;
@@ -53,10 +49,6 @@ public:
     _conn_handle = BLE_CONN_HANDLE_INVALID;
     _last_health_check = 0;
     _last_retry_attempt = 0;
-    _diag_loop_count = 0;
-    _diag_check_serial_count = 0;
-    _diag_cli_rescue = false;
-    _diag_manager_enabled = false;
     send_queue_len = 0;
     recv_queue_len = 0;
   }
@@ -77,15 +69,6 @@ public:
   bool isWriteBusy() const override;
   size_t writeFrame(const uint8_t src[], size_t len) override;
   size_t checkRecvFrame(uint8_t dest[]) override;
-  size_t getPendingRxFrameCount() const override { return recv_queue_len; }
-  void setPollDiagnostics(uint32_t loop_count, bool cli_rescue,
-                          uint32_t check_serial_count,
-                          bool manager_enabled) override {
-    _diag_loop_count = loop_count;
-    _diag_cli_rescue = cli_rescue;
-    _diag_check_serial_count = check_serial_count;
-    _diag_manager_enabled = manager_enabled;
-  }
 };
 
 #if BLE_DEBUG_LOGGING && ARDUINO
