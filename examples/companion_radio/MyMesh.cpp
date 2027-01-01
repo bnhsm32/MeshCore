@@ -1747,8 +1747,8 @@ void MyMesh::handleCmdFrame(size_t len) {
       int i = 0;
       out_frame[i++] = RESP_CODE_CHANNEL_INFO;
       out_frame[i++] = channel_idx;
-      strcpy((char *)&out_frame[i], channel.name);
-      i += 32;
+      memcpy(&out_frame[i], channel.name, sizeof(channel.name));
+      i += sizeof(channel.name);
       memcpy(&out_frame[i], channel.channel.secret, 16);
       i += 16; // NOTE: only 128-bit supported
       _serial->writeFrame(out_frame, i);
@@ -2565,11 +2565,16 @@ void MyMesh::checkCLIRescueCmd() {
 }
 
 void MyMesh::checkSerialInterface() {
-  size_t len = _serial->checkRecvFrame(cmd_frame);
-  if (len > 0) {
+  bool received_frame = false;
+  size_t len;
+  while ((len = _serial->checkRecvFrame(cmd_frame)) > 0) {
+    received_frame = true;
     handleCmdFrame(len);
-  } else if (_iter_started              // check if our ContactsIterator is 'running'
-             && !_serial->isWriteBusy() // don't spam the Serial Interface too quickly!
+  }
+
+  if (!received_frame
+      && _iter_started              // check if our ContactsIterator is 'running'
+      && !_serial->isWriteBusy()    // don't spam the Serial Interface too quickly!
   ) {
     ContactInfo contact;
     if (_iter.hasNext(this, contact)) {

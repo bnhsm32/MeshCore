@@ -53,6 +53,7 @@ void SerialBLEInterface::onSecured(uint16_t connection_handle) {
       // Connection interval units: 1.25ms, supervision timeout units: 10ms
       // Apple: "The product will not read or use the parameters in the Peripheral Preferred Connection Parameters characteristic."
       // So we explicitly set it here to make Android & Apple match
+      /*
       ble_gap_conn_params_t conn_params;
       conn_params.min_conn_interval = BLE_MIN_CONN_INTERVAL;
       conn_params.max_conn_interval = BLE_MAX_CONN_INTERVAL;
@@ -69,6 +70,7 @@ void SerialBLEInterface::onSecured(uint16_t connection_handle) {
       } else {
         BLE_DEBUG_PRINTLN("Failed to request connection parameter update: %lu", err_code);
       }
+      */
     } else {
       BLE_DEBUG_PRINTLN("onSecured: ignoring stale/duplicate callback");
     }
@@ -302,7 +304,6 @@ size_t SerialBLEInterface::writeFrame(const uint8_t src[], size_t len) {
 size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
   if (send_queue_len > 0) {
     if (!isConnected()) {
-      BLE_DEBUG_PRINTLN("writeBytes: connection invalid, clearing send queue");
       send_queue_len = 0;
     } else {
       unsigned long now = millis();
@@ -313,20 +314,16 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
 
         size_t written = bleuart.write(frame_to_send.buf, frame_to_send.len);
         if (written == frame_to_send.len) {
-          BLE_DEBUG_PRINTLN("writeBytes: sz=%u, hdr=%u", (unsigned)frame_to_send.len, (unsigned)frame_to_send.buf[0]);
           _last_retry_attempt = 0;
           shiftSendQueueLeft();
         } else if (written > 0) {
-          BLE_DEBUG_PRINTLN("writeBytes: partial write, sent=%u of %u, dropping corrupted frame", (unsigned)written, (unsigned)frame_to_send.len);
           _last_retry_attempt = 0;
           shiftSendQueueLeft();
         } else {
           if (!isConnected()) {
-            BLE_DEBUG_PRINTLN("writeBytes failed: connection lost, dropping frame");
             _last_retry_attempt = 0;
             shiftSendQueueLeft();
           } else {
-            BLE_DEBUG_PRINTLN("writeBytes failed (buffer full), keeping frame for retry");
             _last_retry_attempt = now;
           }
         }
@@ -337,8 +334,6 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
   if (recv_queue_len > 0) {
     size_t len = recv_queue[0].len;
     memcpy(dest, recv_queue[0].buf, len);
-    
-    BLE_DEBUG_PRINTLN("readBytes: sz=%u, hdr=%u", (unsigned)len, (unsigned)dest[0]);
     
     shiftRecvQueueLeft();
     return len;
@@ -357,7 +352,6 @@ size_t SerialBLEInterface::checkRecvFrame(uint8_t dest[]) {
       }
     }
   }
-  
   return 0;
 }
 
@@ -366,10 +360,8 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
     return;
   }
   
-  if (instance->_conn_handle != conn_handle || !instance->isConnected()) {
-    while (instance->bleuart.available() > 0) {
-      instance->bleuart.read();
-    }
+  if (instance->_conn_handle == BLE_CONN_HANDLE_INVALID ||
+      instance->_conn_handle != conn_handle) {
     return;
   }
   
@@ -378,14 +370,12 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
       while (instance->bleuart.available() > 0) {
         instance->bleuart.read();
       }
-      BLE_DEBUG_PRINTLN("onBleUartRX: recv queue full, dropping data");
       break;
     }
     
     int avail = instance->bleuart.available();
     
     if (avail > MAX_FRAME_SIZE) {
-      BLE_DEBUG_PRINTLN("onBleUartRX: WARN: BLE RX overflow, avail=%d, draining all", avail);
       uint8_t drain_buf[BLE_RX_DRAIN_BUF_SIZE];
       while (instance->bleuart.available() > 0) {
         int chunk = instance->bleuart.available() > BLE_RX_DRAIN_BUF_SIZE ? BLE_RX_DRAIN_BUF_SIZE : instance->bleuart.available();
@@ -394,9 +384,12 @@ void SerialBLEInterface::onBleUartRX(uint16_t conn_handle) {
       continue;
     }
     
-    int read_len = avail;
-    instance->recv_queue[instance->recv_queue_len].len = read_len;
-    instance->bleuart.readBytes(instance->recv_queue[instance->recv_queue_len].buf, read_len);
+    Frame& frame = instance->recv_queue[instance->recv_queue_len];
+    size_t read_len = instance->bleuart.readBytes(frame.buf, avail);
+    if (read_len == 0) {
+      break;
+    }
+    frame.len = read_len;
     instance->recv_queue_len++;
   }
 }

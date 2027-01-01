@@ -157,9 +157,18 @@ void setup() {
   }
 #endif
 
-  if (!radio_init()) { halt(); }
-
+  const bool radio_ready = radio_init();
+#ifdef RADIO_INIT_CONTINUE_ON_FAILURE
+  if (!radio_ready) {
+    Serial.println("SX1262 unavailable; continuing with USB and BLE");
+    randomSeed(micros());
+  } else {
+    fast_rng.begin(radio_driver.getRngSeed());
+  }
+#else
+  if (!radio_ready) { halt(); }
   fast_rng.begin(radio_driver.getRngSeed());
+#endif
 
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   InternalFS.begin();
@@ -315,7 +324,10 @@ void setup() {
 #endif
 
   the_mesh.startInterface(interface_manager);
+
+#ifndef DISABLE_ENV_SENSOR_SCAN
   sensors.begin();
+#endif
 
 #if ENV_INCLUDE_GPS == 1
   the_mesh.applyGpsPrefs();
