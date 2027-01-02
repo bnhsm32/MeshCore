@@ -90,10 +90,27 @@ void setup() {
 #endif
   if (!store.load("_main", the_mesh.self_id)) {
     MESH_DEBUG_PRINTLN("Generating new keypair");
+#ifdef RADIO_INIT_CONTINUE_ON_FAILURE
+    if (!radio_ready) {
+      the_mesh.self_id = mesh::LocalIdentity(&fast_rng);
+    } else {
+      the_mesh.self_id = radio_new_identity();
+    }
+#else
     the_mesh.self_id = radio_new_identity();   // create new random identity
+#endif
     int count = 0;
     while (count < 10 && (the_mesh.self_id.pub_key[0] == 0x00 || the_mesh.self_id.pub_key[0] == 0xFF)) {  // reserved id hashes
-      the_mesh.self_id = radio_new_identity(); count++;
+#ifdef RADIO_INIT_CONTINUE_ON_FAILURE
+      if (!radio_ready) {
+        the_mesh.self_id = mesh::LocalIdentity(&fast_rng);
+      } else {
+        the_mesh.self_id = radio_new_identity();
+      }
+#else
+      the_mesh.self_id = radio_new_identity();
+#endif
+      count++;
     }
     store.save("_main", the_mesh.self_id);
   }
@@ -106,7 +123,9 @@ void setup() {
   ethernet_command[0] = 0;
 #endif
 
+#ifndef DISABLE_ENV_SENSOR_SCAN
   sensors.begin();
+#endif
 
   the_mesh.begin(fs);
 
@@ -129,6 +148,7 @@ void setup() {
 void loop() {
   // Handle Serial CLI
   int len = strlen(command);
+  bool command_complete = false;
   // `command` must stay NUL-terminated within its bounds. If it ever isn't,
   // strlen() above can return >= sizeof(command) and the loop below would then
   // index past the buffer, so clamp defensively.
@@ -138,21 +158,22 @@ void loop() {
   }
   while (Serial.available() && len < sizeof(command)-1) {
     char c = Serial.read();
-    if (c != '\n') {
-      command[len++] = c;
-      command[len] = 0;
-      Serial.print(c);
+    if (c == '\r' || c == '\n') {
+      command_complete = len > 0;
+      if (c == '\r' && Serial.peek() == '\n') Serial.read();
+      break;
     }
-    if (c == '\r') break;
+    command[len++] = c;
+    command[len] = 0;
+    Serial.print(c);
   }
   if (len == sizeof(command)-1) {  // buffer full: treat as a completed line
-    command[sizeof(command)-2] = '\r';  // place end-of-line marker inside the buffer
-    command[sizeof(command)-1] = 0;     // keep the buffer NUL-terminated
+    command[sizeof(command)-1] = 0;  // keep the buffer NUL-terminated
+    command_complete = true;
   }
 
-  if (len > 0 && command[len - 1] == '\r') {  // received complete line
+  if (command_complete) {
     Serial.print('\n');
-    command[len - 1] = 0;  // replace newline with C string null terminator
     char reply[160];
     reply[0] = 0;
 #ifdef ETHERNET_ENABLED
@@ -200,7 +221,9 @@ void loop() {
 #endif
 
   the_mesh.loop();
+#ifndef DISABLE_ENV_SENSOR_SCAN
   sensors.loop();
+#endif
 #ifdef DISPLAY_CLASS
   ui_task.loop();
 #endif
