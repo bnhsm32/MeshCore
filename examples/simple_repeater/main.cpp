@@ -55,12 +55,21 @@ void setup() {
   }
 #endif
 
-  if (!radio_init()) {
+  const bool radio_ready = radio_init();
+#ifdef RADIO_INIT_CONTINUE_ON_FAILURE
+  if (!radio_ready) {
+    Serial.println("SX1262 unavailable; continuing with USB Serial CLI");
+    randomSeed(micros());
+  } else {
+    fast_rng.begin(radio_driver.getRngSeed());
+  }
+#else
+  if (!radio_ready) {
     MESH_DEBUG_PRINTLN("Radio init failed!");
     halt();
   }
-
   fast_rng.begin(radio_driver.getRngSeed());
+#endif
 
   FILESYSTEM* fs;
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
